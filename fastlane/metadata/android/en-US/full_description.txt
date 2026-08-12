@@ -1,0 +1,9 @@
+FEATURES:
+
+- 100% Privacy: Fully offline play. No data collection, tracking, or network requests required.
+
+- Completely Ad-free: No ads, no interruptions.
+
+- No Trackers: Zero analytics, zero telemetries, zero third-party SDKs.
+
+- Infinite Levels: Unlimited dynamically generated logic puzzles with guaranteed unique solutions. Daily Challenge is same for everyone.

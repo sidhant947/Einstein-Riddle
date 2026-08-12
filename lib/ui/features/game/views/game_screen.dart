@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../domain/models/game_state_model.dart';
+import '../view_models/game_provider.dart';
+
+class GameScreen extends ConsumerStatefulWidget {
+  const GameScreen({super.key});
+
+  @override
+  ConsumerState<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends ConsumerState<GameScreen> {
+  final Set<String> _crossedClues = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(gameNotifierProvider);
+    final notifier = ref.read(gameNotifierProvider.notifier);
+    final theme = Theme.of(context);
+
+    if (state.isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final houses = state.options['House']!;
+    final categories = state.categories.where((c) => c != 'House').toList();
+
+    String titleText = 'Einstein Riddle';
+    if (state.gameType == 'level') {
+      titleText = 'Level ${state.levelNumber}';
+    } else if (state.gameType == 'daily') {
+      titleText = 'Daily Challenge';
+    } else if (state.gameType == 'practice') {
+      titleText = 'Practice Grid';
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          titleText,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        foregroundColor: theme.colorScheme.onSurface,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              setState(() {
+                _crossedClues.clear();
+              });
+              if (state.gameType == 'level' && state.levelNumber != null) {
+                notifier.startNewLevel(state.levelNumber!);
+              } else if (state.gameType == 'daily' && state.dailyDate != null) {
+                notifier.startDailyChallenge(state.dailyDate!);
+              } else {
+                notifier.startPracticeGame(
+                  housesCount: state.options['House']!.length,
+                  categoriesCount: state.categories.length,
+                );
+              }
+            },
+          ),
+        ],
+      ),
+      bottomNavigationBar: state.isVictory ? _buildVictoryOverlay(context, state, notifier, theme) : null,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFF3A4D43)),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Table(
+                      border: TableBorder.all(
+                        color: const Color(0xFF3A4D43),
+                        width: 0.5,
+                      ),
+                      children: [
+                        TableRow(
+                          children: [
+                            _Cell(text: 'House', isHeader: true),
+                            ...houses.map((h) => _Cell(text: h, isHeader: true)),
+                          ],
+                        ),
+                        ...categories.map((cat) {
+                          return TableRow(
+                            children: [
+                              _Cell(text: cat, isHeader: true),
+                              ...houses.map((house) {
+                                final value = state.userSolution[house]![cat] ?? '-';
+                                final isSelected = value != '-';
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    _showPicker(context, cat, state.options[cat]!, (val) {
+                                      notifier.updateAssignment(house, cat, val);
+                                    });
+                                  },
+                                  child: _Cell(text: value, isSelected: isSelected),
+                                );
+                              }),
+                            ],
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    "CLUES",
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const Divider(color: Color(0xFF3A4D43)),
+                  ...state.clues.map((clue) {
+                    final isCrossed = _crossedClues.contains(clue);
+                    return InkWell(
+                      onTap: () {
+                        setState(() {
+                          if (isCrossed) {
+                            _crossedClues.remove(clue);
+                          } else {
+                            _crossedClues.add(clue);
+                          }
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6.0),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "• ",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isCrossed ? const Color(0xFF3A4D43) : const Color(0xFFE4EBE7),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                clue,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  decoration: isCrossed ? TextDecoration.lineThrough : null,
+                                  color: isCrossed ? const Color(0xFF3A4D43) : const Color(0xFFE4EBE7),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVictoryOverlay(BuildContext context, GameStateModel state, GameNotifier notifier, ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: const BoxDecoration(
+        color: Color(0xFF1B2620),
+        border: Border(
+          top: BorderSide(color: Color(0xFF3A4D43), width: 1),
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Congratulations! You solved the riddle correctly!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFFE4EBE7),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (state.gameType == 'level' && state.levelNumber != null)
+                  FilledButton(
+                    onPressed: () {
+                      notifier.startNewLevel(state.levelNumber! + 1);
+                    },
+                    child: const Text('Next Level'),
+                  )
+                else
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    child: const Text('Main Menu'),
+                  ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final url = Uri.parse('https://ko-fi.com/sidhant947');
+                    if (await canLaunchUrl(url)) {
+                      await launchUrl(url, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  icon: const Icon(Icons.coffee, size: 18, color: Color(0xFFDCA134)),
+                  label: const Text(
+                    'Buy me a coffee',
+                    style: TextStyle(color: Color(0xFFE4EBE7)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showPicker(BuildContext context, String title, List<String> options, Function(String) onSelect) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: options.length,
+                  itemBuilder: (context, index) {
+                    return ListTile(
+                      title: Text(options[index]),
+                      onTap: () {
+                        onSelect(options[index]);
+                        Navigator.pop(context);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  final String text;
+  final bool isHeader;
+  final bool isSelected;
+
+  const _Cell({
+    required this.text,
+    this.isHeader = false,
+    this.isSelected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      height: 48,
+      alignment: Alignment.center,
+      color: isHeader ? const Color(0xFF3A4D43).withValues(alpha: 0.3) : null,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          style: TextStyle(
+            fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
+            color: isSelected ? const Color(0xFFDCA134) : (isHeader ? const Color(0xFFE4EBE7) : const Color(0xFFE4EBE7).withValues(alpha: 0.7)),
+            fontSize: 11,
+          ),
+        ),
+      ),
+    );
+  }
+}
