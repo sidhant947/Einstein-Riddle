@@ -75,54 +75,57 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       ),
       bottomNavigationBar: state.isVictory ? _buildVictoryOverlay(context, state, notifier, theme) : null,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFF3A4D43)),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Table(
+                border: TableBorder.all(
+                  color: const Color(0xFF3A4D43),
+                  width: 0.5,
+                ),
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFF3A4D43)),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Table(
-                      border: TableBorder.all(
-                        color: const Color(0xFF3A4D43),
-                        width: 0.5,
-                      ),
+                  TableRow(
+                    children: [
+                      _Cell(text: 'House', isHeader: true),
+                      ...houses.map((h) => _Cell(text: h, isHeader: true)),
+                    ],
+                  ),
+                  ...categories.map((cat) {
+                    return TableRow(
                       children: [
-                        TableRow(
-                          children: [
-                            _Cell(text: 'House', isHeader: true),
-                            ...houses.map((h) => _Cell(text: h, isHeader: true)),
-                          ],
-                        ),
-                        ...categories.map((cat) {
-                          return TableRow(
-                            children: [
-                              _Cell(text: cat, isHeader: true),
-                              ...houses.map((house) {
-                                final value = state.userSolution[house]![cat] ?? '-';
-                                final isSelected = value != '-';
-                                return GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () {
-                                    _showPicker(context, cat, ['-', ...state.options[cat]!], (val) {
-                                      notifier.updateAssignment(house, cat, val);
-                                    });
-                                  },
-                                  child: _Cell(text: value, isSelected: isSelected),
-                                );
-                              }),
-                            ],
+                        _Cell(text: cat, isHeader: true),
+                        ...houses.map((house) {
+                          final value = state.userSolution[house]![cat] ?? '-';
+                          final isSelected = value != '-';
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _showPicker(context, cat, ['-', ...state.options[cat]!], (val) {
+                                notifier.updateAssignment(house, cat, val);
+                              });
+                            },
+                            child: _Cell(text: value, isSelected: isSelected),
                           );
                         }),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Text(
                     "CLUES",
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -131,7 +134,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     ),
                   ),
                   const Divider(color: Color(0xFF3A4D43)),
-                  ...state.clues.map((clue) {
+                  ...[
+                    ...state.clues.where((clue) => !_crossedClues.contains(clue)),
+                    ...state.clues.where((clue) => _crossedClues.contains(clue)),
+                  ].map((clue) {
                     final isCrossed = _crossedClues.contains(clue);
                     return InkWell(
                       onTap: () {
@@ -169,6 +175,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       ),
                     );
                   }),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
