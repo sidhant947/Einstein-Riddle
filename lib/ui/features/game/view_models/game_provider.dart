@@ -61,6 +61,13 @@ class GameNotifier extends _$GameNotifier {
     final newUserSolution = Map<String, Map<String, String>>.from(
       state.userSolution.map((k, v) => MapEntry(k, Map<String, String>.from(v)))
     );
+    if (value != '-') {
+      for (var otherHouse in newUserSolution.keys) {
+        if (otherHouse != house && newUserSolution[otherHouse]?[category] == value) {
+          newUserSolution[otherHouse]![category] = '-';
+        }
+      }
+    }
     newUserSolution[house]![category] = value;
 
     final repo = ref.read(gameRepositoryProvider);

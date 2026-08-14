@@ -109,7 +109,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                 return GestureDetector(
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
-                                    _showPicker(context, cat, state.options[cat]!, (val) {
+                                    _showPicker(context, cat, ['-', ...state.options[cat]!], (val) {
                                       notifier.updateAssignment(house, cat, val);
                                     });
                                   },
