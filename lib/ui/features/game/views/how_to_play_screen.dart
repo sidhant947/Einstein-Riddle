@@ -83,6 +83,20 @@ class HowToPlayScreen extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 32),
+            Text(
+              "Checking Your Solution",
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFFDCA134),
+              ),
+            ),
+            const Divider(color: Color(0xFF3A4D43)),
+            const SizedBox(height: 16),
+            Text(
+              "After filling out the grid by matching all the options with their correct houses, tap the 'Check Solution' button at the bottom of the screen. If your matches are correct, you will win the game. If any details are incorrect, you will be notified so you can review your grid and try again.",
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
             const SizedBox(height: 24),
           ],
         ),

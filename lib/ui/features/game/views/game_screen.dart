@@ -73,7 +73,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: state.isVictory ? _buildVictoryOverlay(context, state, notifier, theme) : null,
+      bottomNavigationBar: state.isVictory
+          ? _buildVictoryOverlay(context, state, notifier, theme)
+          : _buildCheckButton(context, state, notifier, theme),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -243,6 +245,51 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCheckButton(BuildContext context, GameStateModel state, GameNotifier notifier, ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      decoration: const BoxDecoration(
+        color: Color(0xFF1B2620),
+        border: Border(
+          top: BorderSide(color: Color(0xFF3A4D43), width: 1),
+        ),
+      ),
+      child: SafeArea(
+        child: FilledButton(
+          onPressed: () {
+            final isCorrect = notifier.checkSolution();
+            if (!isCorrect) {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  backgroundColor: const Color(0xFF1B2620),
+                  title: const Text(
+                    'Incorrect Solution',
+                    style: TextStyle(color: Color(0xFFE4EBE7)),
+                  ),
+                  content: const Text(
+                    'The solution is incorrect. Keep trying!',
+                    style: TextStyle(color: Color(0xFFE4EBE7)),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text(
+                        'OK',
+                        style: TextStyle(color: Color(0xFFDCA134)),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+          },
+          child: const Text('Check Solution'),
         ),
       ),
     );

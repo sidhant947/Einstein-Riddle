@@ -73,8 +73,14 @@ class GameNotifier extends _$GameNotifier {
     final repo = ref.read(gameRepositoryProvider);
     var updatedState = state.copyWith(userSolution: newUserSolution);
 
-    if (repo.verifyVictory(updatedState)) {
-      updatedState = updatedState.copyWith(isVictory: true);
+    state = updatedState;
+    repo.saveGame(state);
+  }
+
+  bool checkSolution() {
+    final repo = ref.read(gameRepositoryProvider);
+    if (repo.verifyVictory(state)) {
+      var updatedState = state.copyWith(isVictory: true);
       if (updatedState.gameType == 'level' && updatedState.levelNumber != null) {
         repo.storageService.markLevelCompleted(updatedState.levelNumber!);
         final currentL = repo.storageService.getCurrentLevel();
@@ -84,10 +90,11 @@ class GameNotifier extends _$GameNotifier {
       } else if (updatedState.gameType == 'daily' && updatedState.dailyDate != null) {
         repo.storageService.markDailyCompleted(updatedState.dailyDate!);
       }
+      state = updatedState;
+      repo.saveGame(state);
+      return true;
     }
-
-    state = updatedState;
-    repo.saveGame(state);
+    return false;
   }
 }
 
