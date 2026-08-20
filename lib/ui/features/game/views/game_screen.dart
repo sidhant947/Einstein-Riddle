@@ -16,7 +16,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(gameNotifierProvider, (previous, next) {
+      if (previous?.levelNumber != next.levelNumber ||
+          previous?.dailyDate != next.dailyDate ||
+          previous?.gameType != next.gameType ||
+          previous?.actualSolution != next.actualSolution) {
+        setState(() {
+          _crossedClues.clear();
+        });
+      }
+    });
+
     final state = ref.watch(gameNotifierProvider);
+    final settings = ref.watch(settingsNotifierProvider);
     final notifier = ref.read(gameNotifierProvider.notifier);
     final theme = Theme.of(context);
 
@@ -39,6 +51,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     } else if (state.gameType == 'practice') {
       titleText = 'Practice Grid';
     }
+
+    final displayedClues = settings.moveCrossedCluesToBottom
+        ? [
+            ...state.clues.where((clue) => !_crossedClues.contains(clue)),
+            ...state.clues.where((clue) => _crossedClues.contains(clue)),
+          ]
+        : state.clues;
 
     return Scaffold(
       appBar: AppBar(
@@ -75,7 +94,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       ),
       bottomNavigationBar: state.isVictory
           ? _buildVictoryOverlay(context, state, notifier, theme)
-          : _buildCheckButton(context, state, notifier, theme),
+          : (settings.autoCheckSolution
+              ? null
+              : _buildCheckButton(context, state, notifier, theme)),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -136,10 +157,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     ),
                   ),
                   const Divider(color: Color(0xFF3A4D43)),
-                  ...[
-                    ...state.clues.where((clue) => !_crossedClues.contains(clue)),
-                    ...state.clues.where((clue) => _crossedClues.contains(clue)),
-                  ].map((clue) {
+                  ...displayedClues.map((clue) {
                     final isCrossed = _crossedClues.contains(clue);
                     return InkWell(
                       onTap: () {
@@ -217,6 +235,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 if (state.gameType == 'level' && state.levelNumber != null)
                   FilledButton(
                     onPressed: () {
+                      setState(() {
+                        _crossedClues.clear();
+                      });
                       notifier.startNewLevel(state.levelNumber! + 1);
                     },
                     child: const Text('Next Level'),

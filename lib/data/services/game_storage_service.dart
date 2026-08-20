@@ -63,4 +63,20 @@ class GameStorageService {
       await _progressBox.put('completed_dailies', completed);
     }
   }
+
+  bool getMoveCrossedCluesToBottom() {
+    return _progressBox.get('move_crossed_clues_to_bottom', defaultValue: true) as bool;
+  }
+
+  Future<void> setMoveCrossedCluesToBottom(bool value) async {
+    await _progressBox.put('move_crossed_clues_to_bottom', value);
+  }
+
+  bool getAutoCheckSolution() {
+    return _progressBox.get('auto_check_solution', defaultValue: false) as bool;
+  }
+
+  Future<void> setAutoCheckSolution(bool value) async {
+    await _progressBox.put('auto_check_solution', value);
+  }
 }

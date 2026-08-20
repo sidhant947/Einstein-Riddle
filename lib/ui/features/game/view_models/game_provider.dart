@@ -75,6 +75,11 @@ class GameNotifier extends _$GameNotifier {
 
     state = updatedState;
     repo.saveGame(state);
+
+    final settings = ref.read(settingsNotifierProvider);
+    if (settings.autoCheckSolution) {
+      checkSolution();
+    }
   }
 
   bool checkSolution() {
@@ -95,6 +100,50 @@ class GameNotifier extends _$GameNotifier {
       return true;
     }
     return false;
+  }
+}
+
+class SettingsState {
+  final bool moveCrossedCluesToBottom;
+  final bool autoCheckSolution;
+
+  const SettingsState({
+    this.moveCrossedCluesToBottom = true,
+    this.autoCheckSolution = false,
+  });
+
+  SettingsState copyWith({
+    bool? moveCrossedCluesToBottom,
+    bool? autoCheckSolution,
+  }) {
+    return SettingsState(
+      moveCrossedCluesToBottom: moveCrossedCluesToBottom ?? this.moveCrossedCluesToBottom,
+      autoCheckSolution: autoCheckSolution ?? this.autoCheckSolution,
+    );
+  }
+}
+
+@riverpod
+class SettingsNotifier extends _$SettingsNotifier {
+  @override
+  SettingsState build() {
+    final storage = ref.watch(gameStorageServiceProvider);
+    return SettingsState(
+      moveCrossedCluesToBottom: storage.getMoveCrossedCluesToBottom(),
+      autoCheckSolution: storage.getAutoCheckSolution(),
+    );
+  }
+
+  Future<void> setMoveCrossedCluesToBottom(bool value) async {
+    final storage = ref.read(gameStorageServiceProvider);
+    await storage.setMoveCrossedCluesToBottom(value);
+    state = state.copyWith(moveCrossedCluesToBottom: value);
+  }
+
+  Future<void> setAutoCheckSolution(bool value) async {
+    final storage = ref.read(gameStorageServiceProvider);
+    await storage.setAutoCheckSolution(value);
+    state = state.copyWith(autoCheckSolution: value);
   }
 }
 

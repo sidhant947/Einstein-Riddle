@@ -69,7 +69,7 @@ final userProgressProvider = AutoDisposeProvider<Map<String, dynamic>>.internal(
 );
 
 typedef UserProgressRef = AutoDisposeProviderRef<Map<String, dynamic>>;
-String _$gameNotifierHash() => r'ad0c1890981c99f8a9a72bf35861308b12998c9c';
+String _$gameNotifierHash() => r'aeefe129cb65c3d352e8af781a8ecd2cfb8dda99';
 
 /// See also [GameNotifier].
 @ProviderFor(GameNotifier)
@@ -84,5 +84,21 @@ final gameNotifierProvider =
 );
 
 typedef _$GameNotifier = AutoDisposeNotifier<GameStateModel>;
+String _$settingsNotifierHash() => r'9c3f2d5a49f6f744cd0bf1f1e555e40cdf174317';
+
+/// See also [SettingsNotifier].
+@ProviderFor(SettingsNotifier)
+final settingsNotifierProvider =
+    AutoDisposeNotifierProvider<SettingsNotifier, SettingsState>.internal(
+  SettingsNotifier.new,
+  name: r'settingsNotifierProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$settingsNotifierHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$SettingsNotifier = AutoDisposeNotifier<SettingsState>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member

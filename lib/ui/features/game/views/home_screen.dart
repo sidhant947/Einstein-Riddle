@@ -5,6 +5,7 @@ import '../view_models/game_provider.dart';
 import 'game_screen.dart';
 import 'levels_screen.dart';
 import 'how_to_play_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -223,6 +224,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       minimumSize: const Size.fromHeight(50),
                     ),
                     child: const Text('How to Play'),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
+                    child: const Text('Settings'),
                   ),
                 ],
               ),
