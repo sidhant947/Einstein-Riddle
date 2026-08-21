@@ -69,7 +69,7 @@ final userProgressProvider = AutoDisposeProvider<Map<String, dynamic>>.internal(
 );
 
 typedef UserProgressRef = AutoDisposeProviderRef<Map<String, dynamic>>;
-String _$gameNotifierHash() => r'aeefe129cb65c3d352e8af781a8ecd2cfb8dda99';
+String _$gameNotifierHash() => r'0ccef024f685384434ea112718a99a0fdaed8eb2';
 
 /// See also [GameNotifier].
 @ProviderFor(GameNotifier)

@@ -30,13 +30,16 @@ class GameStateModelAdapter extends TypeAdapter<GameStateModel> {
       gameType: fields[7] as String,
       levelNumber: fields[8] as int?,
       dailyDate: fields[9] as String?,
+      crossedClues:
+          fields[10] == null ? [] : (fields[10] as List).cast<String>(),
+      notes: fields[11] == null ? '' : fields[11] as String,
     );
   }
 
   @override
   void write(BinaryWriter writer, GameStateModel obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.categories)
       ..writeByte(1)
@@ -56,7 +59,11 @@ class GameStateModelAdapter extends TypeAdapter<GameStateModel> {
       ..writeByte(8)
       ..write(obj.levelNumber)
       ..writeByte(9)
-      ..write(obj.dailyDate);
+      ..write(obj.dailyDate)
+      ..writeByte(10)
+      ..write(obj.crossedClues)
+      ..writeByte(11)
+      ..write(obj.notes);
   }
 
   @override

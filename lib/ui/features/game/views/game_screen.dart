@@ -12,7 +12,20 @@ class GameScreen extends ConsumerStatefulWidget {
 }
 
 class _GameScreenState extends ConsumerState<GameScreen> {
-  final Set<String> _crossedClues = {};
+  bool _showNotes = false;
+  late final TextEditingController _notesController;
+
+  @override
+  void initState() {
+    super.initState();
+    _notesController = TextEditingController(text: ref.read(gameNotifierProvider).notes);
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,8 +35,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           previous?.gameType != next.gameType ||
           previous?.actualSolution != next.actualSolution) {
         setState(() {
-          _crossedClues.clear();
+          _notesController.text = next.notes;
+          _showNotes = false;
         });
+      } else if (previous?.notes != next.notes && _notesController.text != next.notes) {
+        _notesController.text = next.notes;
       }
     });
 
@@ -54,8 +70,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
     final displayedClues = settings.moveCrossedCluesToBottom
         ? [
-            ...state.clues.where((clue) => !_crossedClues.contains(clue)),
-            ...state.clues.where((clue) => _crossedClues.contains(clue)),
+            ...state.clues.where((clue) => !state.crossedClues.contains(clue)),
+            ...state.clues.where((clue) => state.crossedClues.contains(clue)),
           ]
         : state.clues;
 
@@ -75,19 +91,48 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              setState(() {
-                _crossedClues.clear();
-              });
-              if (state.gameType == 'level' && state.levelNumber != null) {
-                notifier.startNewLevel(state.levelNumber!);
-              } else if (state.gameType == 'daily' && state.dailyDate != null) {
-                notifier.startDailyChallenge(state.dailyDate!);
-              } else {
-                notifier.startPracticeGame(
-                  housesCount: state.options['House']!.length,
-                  categoriesCount: state.categories.length,
-                );
-              }
+              showDialog(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  backgroundColor: const Color(0xFF1B2620),
+                  title: const Text(
+                    'Reset Game',
+                    style: TextStyle(color: Color(0xFFE4EBE7)),
+                  ),
+                  content: const Text(
+                    'Are you sure you want to reset the current game?',
+                    style: TextStyle(color: Color(0xFFE4EBE7)),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Color(0xFFE4EBE7)),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                        if (state.gameType == 'level' && state.levelNumber != null) {
+                          notifier.startNewLevel(state.levelNumber!);
+                        } else if (state.gameType == 'daily' && state.dailyDate != null) {
+                          notifier.startDailyChallenge(state.dailyDate!);
+                        } else {
+                          notifier.startPracticeGame(
+                            housesCount: state.options['House']!.length,
+                            categoriesCount: state.categories.length,
+                          );
+                        }
+                      },
+                      child: const Text(
+                        'Reset',
+                        style: TextStyle(color: Color(0xFFDCA134)),
+                      ),
+                    ),
+                  ],
+                ),
+              );
             },
           ),
         ],
@@ -97,9 +142,60 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           : (settings.autoCheckSolution
               ? null
               : _buildCheckButton(context, state, notifier, theme)),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF3A4D43),
+        foregroundColor: const Color(0xFFDCA134),
+        onPressed: () {
+          setState(() {
+            _showNotes = !_showNotes;
+          });
+        },
+        icon: Icon(_showNotes ? Icons.format_list_bulleted : Icons.edit_note),
+        label: Text(
+          _showNotes ? 'Clues' : 'Notes',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 12.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final url = Uri.parse('https://discord.gg/3RWZPrn72H');
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    icon: const Icon(Icons.discord, size: 18),
+                    label: const Text('Join Discord'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFE4EBE7),
+                      side: const BorderSide(color: Color(0xFF3A4D43)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: notifier.canUndo ? () => notifier.undo() : null,
+                    icon: const Icon(Icons.undo, size: 18),
+                    label: const Text('Undo Move'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFE4EBE7),
+                      side: const BorderSide(color: Color(0xFF3A4D43)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Container(
@@ -146,58 +242,91 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    "CLUES",
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  const Divider(color: Color(0xFF3A4D43)),
-                  ...displayedClues.map((clue) {
-                    final isCrossed = _crossedClues.contains(clue);
-                    return InkWell(
-                      onTap: () {
-                        setState(() {
-                          if (isCrossed) {
-                            _crossedClues.remove(clue);
-                          } else {
-                            _crossedClues.add(clue);
-                          }
-                        });
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6.0),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "• ",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: isCrossed ? const Color(0xFF3A4D43) : const Color(0xFFE4EBE7),
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                clue,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  decoration: isCrossed ? TextDecoration.lineThrough : null,
-                                  color: isCrossed ? const Color(0xFF3A4D43) : const Color(0xFFE4EBE7),
-                                ),
-                              ),
-                            ),
-                          ],
+              child: _showNotes
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          "NOTES",
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.0,
+                          ),
                         ),
-                      ),
-                    );
-                  }),
-                  const SizedBox(height: 24),
-                ],
-              ),
+                        const Divider(color: Color(0xFF3A4D43)),
+                        TextField(
+                          controller: _notesController,
+                          maxLines: null,
+                          keyboardType: TextInputType.multiline,
+                          onChanged: (text) {
+                            notifier.updateNotes(text);
+                          },
+                          style: const TextStyle(
+                            color: Color(0xFFE4EBE7),
+                            fontSize: 14,
+                            height: 1.4,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Write your notes or deductions here...',
+                            hintStyle: TextStyle(
+                              color: const Color(0xFFE4EBE7).withValues(alpha: 0.4),
+                              fontSize: 14,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 8.0),
+                          ),
+                        ),
+                        const SizedBox(height: 80),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          "CLUES",
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        const Divider(color: Color(0xFF3A4D43)),
+                        ...displayedClues.map((clue) {
+                          final isCrossed = state.crossedClues.contains(clue);
+                          return InkWell(
+                            onTap: () {
+                              notifier.toggleClueCrossed(clue);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6.0),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "• ",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isCrossed ? const Color(0xFF3A4D43) : const Color(0xFFE4EBE7),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      clue,
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        decoration: isCrossed ? TextDecoration.lineThrough : null,
+                                        color: isCrossed ? const Color(0xFF3A4D43) : const Color(0xFFE4EBE7),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 80),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -235,9 +364,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 if (state.gameType == 'level' && state.levelNumber != null)
                   FilledButton(
                     onPressed: () {
-                      setState(() {
-                        _crossedClues.clear();
-                      });
                       notifier.startNewLevel(state.levelNumber! + 1);
                     },
                     child: const Text('Next Level'),

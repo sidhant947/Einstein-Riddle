@@ -34,6 +34,12 @@ class GameStateModel extends HiveObject {
   @HiveField(9)
   final String? dailyDate;
 
+  @HiveField(10, defaultValue: <String>[])
+  final List<String> crossedClues;
+
+  @HiveField(11, defaultValue: '')
+  final String notes;
+
   GameStateModel({
     required this.categories,
     required this.options,
@@ -45,6 +51,8 @@ class GameStateModel extends HiveObject {
     this.gameType = 'practice',
     this.levelNumber,
     this.dailyDate,
+    this.crossedClues = const [],
+    this.notes = '',
   });
 
   GameStateModel copyWith({
@@ -58,6 +66,8 @@ class GameStateModel extends HiveObject {
     String? gameType,
     int? levelNumber,
     String? dailyDate,
+    List<String>? crossedClues,
+    String? notes,
   }) {
     return GameStateModel(
       categories: categories ?? this.categories,
@@ -70,6 +80,8 @@ class GameStateModel extends HiveObject {
       gameType: gameType ?? this.gameType,
       levelNumber: levelNumber ?? this.levelNumber,
       dailyDate: dailyDate ?? this.dailyDate,
+      crossedClues: crossedClues ?? this.crossedClues,
+      notes: notes ?? this.notes,
     );
   }
 }

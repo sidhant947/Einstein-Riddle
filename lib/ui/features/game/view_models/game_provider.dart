@@ -25,6 +25,8 @@ GameRepository gameRepository(GameRepositoryRef ref) {
 
 @riverpod
 class GameNotifier extends _$GameNotifier {
+  final List<Map<String, Map<String, String>>> _history = [];
+
   @override
   GameStateModel build() {
     final repo = ref.watch(gameRepositoryProvider);
@@ -32,24 +34,28 @@ class GameNotifier extends _$GameNotifier {
   }
 
   void startNewGame() {
+    _history.clear();
     state = state.copyWith(isLoading: true);
     final repo = ref.read(gameRepositoryProvider);
     state = repo.startNewGame();
   }
 
   void startNewLevel(int levelNumber) {
+    _history.clear();
     state = state.copyWith(isLoading: true);
     final repo = ref.read(gameRepositoryProvider);
     state = repo.startNewLevel(levelNumber);
   }
 
   void startDailyChallenge(String date) {
+    _history.clear();
     state = state.copyWith(isLoading: true);
     final repo = ref.read(gameRepositoryProvider);
     state = repo.startDailyChallenge(date);
   }
 
   void startPracticeGame({int housesCount = 5, int categoriesCount = 6}) {
+    _history.clear();
     state = state.copyWith(isLoading: true);
     final repo = ref.read(gameRepositoryProvider);
     state = repo.startNewGame(housesCount: housesCount, categoriesCount: categoriesCount);
@@ -57,6 +63,10 @@ class GameNotifier extends _$GameNotifier {
 
   void updateAssignment(String house, String category, String value) {
     if (state.isVictory) return;
+
+    final previousSolution = Map<String, Map<String, String>>.from(
+      state.userSolution.map((k, v) => MapEntry(k, Map<String, String>.from(v)))
+    );
 
     final newUserSolution = Map<String, Map<String, String>>.from(
       state.userSolution.map((k, v) => MapEntry(k, Map<String, String>.from(v)))
@@ -70,6 +80,8 @@ class GameNotifier extends _$GameNotifier {
     }
     newUserSolution[house]![category] = value;
 
+    _history.add(previousSolution);
+
     final repo = ref.read(gameRepositoryProvider);
     var updatedState = state.copyWith(userSolution: newUserSolution);
 
@@ -80,6 +92,53 @@ class GameNotifier extends _$GameNotifier {
     if (settings.autoCheckSolution) {
       checkSolution();
     }
+  }
+
+  void undo() {
+    if (state.isVictory || _history.isEmpty) return;
+
+    final previousSolution = _history.removeLast();
+    final repo = ref.read(gameRepositoryProvider);
+    final updatedState = state.copyWith(userSolution: previousSolution);
+
+    state = updatedState;
+    repo.saveGame(state);
+  }
+
+  bool get canUndo => _history.isNotEmpty;
+
+  void toggleClueCrossed(String clue) {
+    if (state.isVictory) return;
+
+    final crossed = List<String>.from(state.crossedClues);
+    if (crossed.contains(clue)) {
+      crossed.remove(clue);
+    } else {
+      crossed.add(clue);
+    }
+
+    final repo = ref.read(gameRepositoryProvider);
+    final updatedState = state.copyWith(crossedClues: crossed);
+    state = updatedState;
+    repo.saveGame(state);
+  }
+
+  void clearCrossedClues() {
+    if (state.crossedClues.isEmpty) return;
+
+    final repo = ref.read(gameRepositoryProvider);
+    final updatedState = state.copyWith(crossedClues: const []);
+    state = updatedState;
+    repo.saveGame(state);
+  }
+
+  void updateNotes(String notes) {
+    if (state.notes == notes) return;
+
+    final repo = ref.read(gameRepositoryProvider);
+    final updatedState = state.copyWith(notes: notes);
+    state = updatedState;
+    repo.saveGame(state);
   }
 
   bool checkSolution() {
