@@ -17,7 +17,7 @@ class HowToPlayScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              "Objective",
+              "Objective & Themes",
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFFDCA134),
@@ -25,7 +25,7 @@ class HowToPlayScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              "Einstein's Riddle is a logic puzzle grid where you are given a set of clues and must determine the exact characteristics of 3 to 5 occupants living in houses lined up next to one another. Each occupant has unique characteristics: a Nationality, Color, Drink, Cigar brand, and Pet. Your goal is to fill the grid completely with no contradictions.",
+              "Einstein's Riddle is a logic deduction grid. Given a set of clues, you must deduce the exact characteristics of 3 to 5 positions arranged from left to right (House 1 through House 5). Each position has unique attributes across multiple categories.\n\nPuzzles feature rotating themes including Classic Estate, Detective Manor, Fantasy Realm, Cosmic Expedition, and Harbor Town.",
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
             ),
             const SizedBox(height: 32),
@@ -39,49 +39,96 @@ class HowToPlayScreen extends StatelessWidget {
             const Divider(color: Color(0xFF3A4D43)),
             const SizedBox(height: 16),
             _ClueSection(
-              title: "1. Direct Clues (The Grid Anchors)",
-              description: "Direct clues tell you exactly where a characteristic belongs on the physical layout. They specify a fixed position index (1 to 5) or relative descriptors like 'first' or 'middle'. Use these first to anchor your grid.",
+              title: "1. Direct & Anchor Clues",
+              description: "Anchor clues define exact positions on the grid. They provide an immediate starting point.",
               examples: const [
                 _ExampleItem(
-                  clue: "The Brit lives in the first house.",
-                  meaning: "House 1 (on the far left) belongs to the Brit. Set the nationality of House 1 to 'Brit'.",
+                  clue: "The Brit is in the first house.",
+                  meaning: "House 1 (far left column) belongs to the Brit. Set Nationality in House 1 to 'Brit'.",
                   visual: _DirectAnchorVisual(houseNumber: 1, label: "Brit"),
                 ),
                 _ExampleItem(
-                  clue: "The Tea drinker lives in house 3.",
-                  meaning: "House 3 (in the center of 5 houses) has 'Tea' as its drink. Set the drink of House 3 to 'Tea'.",
-                  visual: _DirectAnchorVisual(houseNumber: 3, label: "Tea"),
+                  clue: "The Wizard is in one of the end houses.",
+                  meaning: "The Wizard must be in either House 1 or House 5 (the outermost columns).",
+                  visual: _EndHouseVisual(label: "Wizard"),
+                ),
+                _ExampleItem(
+                  clue: "The Swede is not in house 3.",
+                  meaning: "Eliminates the Swede from occupying House 3.",
+                  visual: _NegativeAnchorVisual(houseNumber: 3, label: "Swede"),
                 ),
               ],
             ),
             const SizedBox(height: 32),
             _ClueSection(
-              title: "2. Relational Clues (Matching Pairs)",
-              description: "These clues associate two different characteristics to the same occupant, without stating which house they live in. When you solve the position of one attribute, you immediately solve the other.",
+              title: "2. Relational & Matching Clues",
+              description: "These clues link two attributes together within the same house or eliminate pairings.",
               examples: const [
                 _ExampleItem(
-                  clue: "The Brit lives in the Red house.",
-                  meaning: "The occupant whose nationality is 'Brit' is the occupant living in the 'Red' house. Brit and Red occupy the same column.",
+                  clue: "The Brit and the Red house share the same house.",
+                  meaning: "The occupant with nationality 'Brit' lives in the 'Red' house. They share the same column.",
                   visual: _RelationVisual(topLabel: "Brit", bottomLabel: "Red House"),
                 ),
+                _ExampleItem(
+                  clue: "The Colonel does not have the Dagger.",
+                  meaning: "The Colonel and the Dagger are in different houses. They never share a column.",
+                  visual: _NotSameHouseVisual(topLabel: "Colonel", bottomLabel: "Dagger"),
+                ),
               ],
             ),
             const SizedBox(height: 32),
             _ClueSection(
-              title: "3. Spatial Clues (Adjacency Adjusters)",
-              description: "These clues detail how houses sit next to one another. They are critical for linking separate chains of deductions. They come in two directional forms:",
+              title: "3. Spatial & Adjacency Clues",
+              description: "These clues describe the horizontal positional relationships between houses.",
               examples: const [
                 _ExampleItem(
-                  clue: "The resident of the Red house lives immediately to the left of the Tea drinker.",
-                  meaning: "Asymmetric adjacency. The Red house is in the column directly before the Tea drinker. If Red is House X, Tea must be House X + 1.",
+                  clue: "The Red house is immediately to the left of the Tea drinker.",
+                  meaning: "Direct adjacency: If Red is House X, Tea must be House X + 1.",
                   visual: _LeftOfVisual(),
                 ),
                 _ExampleItem(
-                  clue: "The Brit lives next to the resident of the Red house.",
-                  meaning: "Symmetric adjacency. The Red house is adjacent to the Brit on either the left or the right side. If Brit is at House X, Red is at X - 1 or X + 1.",
+                  clue: "The Professor is somewhere to the left of the Dagger.",
+                  meaning: "Range position: The Professor's house number is strictly smaller than the Dagger's house number.",
+                  visual: _SomewhereLeftOfVisual(),
+                ),
+                _ExampleItem(
+                  clue: "The Brit lives next to the Red house.",
+                  meaning: "Neighbor adjacency: The Red house is immediately adjacent on either the left or the right side.",
                   visual: _NextToVisual(),
                 ),
+                _ExampleItem(
+                  clue: "The Wizard is between the Wolf and the Dragon.",
+                  meaning: "Flanking: The Wizard is positioned in the middle, with the Wolf on one side and the Dragon on the other.",
+                  visual: _BetweenVisual(),
+                ),
               ],
+            ),
+            const SizedBox(height: 32),
+            Text(
+              "Gameplay Features & Tools",
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFFDCA134),
+              ),
+            ),
+            const Divider(color: Color(0xFF3A4D43)),
+            const SizedBox(height: 16),
+            const _FeatureItem(
+              icon: Icons.lightbulb,
+              title: "Hint Button",
+              description: "Tap the Hint button above the grid to enter hint mode, then tap any grid cell to immediately place and fix the correct solution value for that spot.\n\n• Novice, Apprentice, & Journeyman (and Levels 1–20): 1 Hint\n• Higher Tiers (Master, Grandmaster, Legend, Levels 21+, Daily): 2 Hints",
+            ),
+            const SizedBox(height: 16),
+            const _FeatureItem(
+              icon: Icons.undo,
+              title: "Undo Move",
+              description: "Tap the Undo Move button above the grid to revert your previous cell placement.",
+            ),
+            const SizedBox(height: 16),
+            const _FeatureItem(
+              icon: Icons.edit_note,
+              title: "Notes & Clue Cross-Off",
+              description: "• Tap any clue in the list to cross it off once solved.\n• Tap the floating action button to switch between the Clues list and your personal Notes pad.",
             ),
             const SizedBox(height: 32),
             Text(
@@ -94,7 +141,7 @@ class HowToPlayScreen extends StatelessWidget {
             const Divider(color: Color(0xFF3A4D43)),
             const SizedBox(height: 16),
             Text(
-              "After filling out the grid by matching all the options with their correct houses, tap the 'Check Solution' button at the bottom of the screen. If your matches are correct, you will win the game. If any details are incorrect, you will be notified so you can review your grid and try again.",
+              "When you finish filling the grid, tap 'Check Solution' at the bottom (or enable Auto-Check in Settings). When all cells match the true solution with no contradictions, you win!",
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
             ),
             const SizedBox(height: 24),
@@ -209,6 +256,68 @@ class _ExampleItem extends StatelessWidget {
   }
 }
 
+class _FeatureItem extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+
+  const _FeatureItem({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF3A4D43).withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF3A4D43).withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCA134).withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: const Color(0xFFDCA134), size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: Color(0xFFE4EBE7),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: TextStyle(
+                    color: const Color(0xFFE4EBE7).withValues(alpha: 0.8),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DirectAnchorVisual extends StatelessWidget {
   final int houseNumber;
   final String label;
@@ -265,6 +374,114 @@ class _DirectAnchorVisual extends StatelessWidget {
   }
 }
 
+class _EndHouseVisual extends StatelessWidget {
+  final String label;
+
+  const _EndHouseVisual({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(5, (index) {
+        final isEnd = index == 0 || index == 4;
+        return Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            height: 60,
+            decoration: BoxDecoration(
+              color: isEnd ? const Color(0xFFDCA134).withValues(alpha: 0.1) : Colors.transparent,
+              border: Border.all(
+                color: isEnd ? const Color(0xFFDCA134) : const Color(0xFF3A4D43),
+                width: isEnd ? 1.5 : 1,
+              ),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  "H${index + 1}",
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isEnd ? const Color(0xFFDCA134) : const Color(0xFFE4EBE7).withValues(alpha: 0.4),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isEnd ? label : "-",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: isEnd ? FontWeight.bold : FontWeight.normal,
+                    color: isEnd ? const Color(0xFFE4EBE7) : const Color(0xFF3A4D43),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _NegativeAnchorVisual extends StatelessWidget {
+  final int houseNumber;
+  final String label;
+
+  const _NegativeAnchorVisual({
+    required this.houseNumber,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(3, (index) {
+        final currentNumber = index + 1;
+        final isExcluded = currentNumber == houseNumber;
+        return Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            height: 60,
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: isExcluded ? Colors.red.withValues(alpha: 0.7) : const Color(0xFF3A4D43),
+                width: isExcluded ? 1.5 : 1,
+              ),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  "House $currentNumber",
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isExcluded ? Colors.red.shade300 : const Color(0xFFE4EBE7).withValues(alpha: 0.4),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isExcluded ? "NOT $label" : "-",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: isExcluded ? FontWeight.bold : FontWeight.normal,
+                    color: isExcluded ? Colors.red.shade300 : const Color(0xFF3A4D43),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
 class _RelationVisual extends StatelessWidget {
   final String topLabel;
   final String bottomLabel;
@@ -278,8 +495,8 @@ class _RelationVisual extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 140,
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        width: 160,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
         decoration: BoxDecoration(
           color: const Color(0xFFDCA134).withValues(alpha: 0.1),
           border: Border.all(color: const Color(0xFFDCA134), width: 1.5),
@@ -292,8 +509,49 @@ class _RelationVisual extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFE4EBE7)),
             ),
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6.0),
+              padding: EdgeInsets.symmetric(vertical: 4.0),
               child: Icon(Icons.link, color: Color(0xFFDCA134), size: 16),
+            ),
+            Text(
+              bottomLabel,
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFE4EBE7)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotSameHouseVisual extends StatelessWidget {
+  final String topLabel;
+  final String bottomLabel;
+
+  const _NotSameHouseVisual({
+    required this.topLabel,
+    required this.bottomLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 160,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+        decoration: BoxDecoration(
+          color: Colors.red.withValues(alpha: 0.1),
+          border: Border.all(color: Colors.red.withValues(alpha: 0.6), width: 1.5),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          children: [
+            Text(
+              topLabel,
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFE4EBE7)),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.0),
+              child: Icon(Icons.link_off, color: Colors.redAccent, size: 16),
             ),
             Text(
               bottomLabel,
@@ -345,6 +603,54 @@ class _LeftOfVisual extends StatelessWidget {
                 Text("House X + 1", style: TextStyle(fontSize: 10, color: Color(0xFF3A4D43))),
                 SizedBox(height: 4),
                 Text("Tea Drinker", style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFE4EBE7), fontSize: 12)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SomewhereLeftOfVisual extends StatelessWidget {
+  const _SomewhereLeftOfVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFF3A4D43)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Column(
+              children: [
+                Text("House X", style: TextStyle(fontSize: 10, color: Color(0xFF3A4D43))),
+                SizedBox(height: 4),
+                Text("Professor", style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFE4EBE7), fontSize: 12)),
+              ],
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8.0),
+          child: Icon(Icons.double_arrow, color: Color(0xFFDCA134), size: 18),
+        ),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFF3A4D43)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Column(
+              children: [
+                Text("House X + N", style: TextStyle(fontSize: 10, color: Color(0xFF3A4D43))),
+                SizedBox(height: 4),
+                Text("Dagger", style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFE4EBE7), fontSize: 12)),
               ],
             ),
           ),
@@ -421,3 +727,73 @@ class _NextToVisual extends StatelessWidget {
     );
   }
 }
+
+class _BetweenVisual extends StatelessWidget {
+  const _BetweenVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFF3A4D43)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Column(
+              children: [
+                Text("Side A", style: TextStyle(fontSize: 9, color: Color(0xFF3A4D43))),
+                SizedBox(height: 2),
+                Text("Wolf", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFFE4EBE7))),
+              ],
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 3.0),
+          child: Icon(Icons.arrow_forward, color: Color(0xFFDCA134), size: 14),
+        ),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCA134).withValues(alpha: 0.1),
+              border: Border.all(color: const Color(0xFFDCA134)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Column(
+              children: [
+                Text("Center", style: TextStyle(fontSize: 9, color: Color(0xFFDCA134))),
+                SizedBox(height: 2),
+                Text("Wizard", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFFE4EBE7))),
+              ],
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 3.0),
+          child: Icon(Icons.arrow_forward, color: Color(0xFFDCA134), size: 14),
+        ),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFF3A4D43)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Column(
+              children: [
+                Text("Side B", style: TextStyle(fontSize: 9, color: Color(0xFF3A4D43))),
+                SizedBox(height: 2),
+                Text("Dragon", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFFE4EBE7))),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+

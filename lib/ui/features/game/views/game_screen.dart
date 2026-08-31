@@ -13,6 +13,7 @@ class GameScreen extends ConsumerStatefulWidget {
 
 class _GameScreenState extends ConsumerState<GameScreen> {
   bool _showNotes = false;
+  bool _isHintMode = false;
   late final TextEditingController _notesController;
 
   @override
@@ -37,6 +38,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         setState(() {
           _notesController.text = next.notes;
           _showNotes = false;
+          _isHintMode = false;
         });
       } else if (previous?.notes != next.notes && _notesController.text != next.notes) {
         _notesController.text = next.notes;
@@ -165,17 +167,30 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final url = Uri.parse('https://discord.gg/3RWZPrn72H');
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url, mode: LaunchMode.externalApplication);
-                      }
-                    },
-                    icon: const Icon(Icons.discord, size: 18),
-                    label: const Text('Join Discord'),
+                    onPressed: (state.isVictory || state.remainingHints <= 0)
+                        ? null
+                        : () {
+                            setState(() {
+                              _isHintMode = !_isHintMode;
+                            });
+                          },
+                    icon: Icon(
+                      _isHintMode ? Icons.lightbulb : Icons.lightbulb_outline,
+                      size: 18,
+                      color: _isHintMode ? const Color(0xFFDCA134) : null,
+                    ),
+                    label: Text(
+                      _isHintMode ? 'Tap Cell...' : 'Hint',
+                      style: TextStyle(
+                        color: _isHintMode ? const Color(0xFFDCA134) : null,
+                      ),
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFE4EBE7),
-                      side: const BorderSide(color: Color(0xFF3A4D43)),
+                      side: BorderSide(
+                        color: _isHintMode ? const Color(0xFFDCA134) : const Color(0xFF3A4D43),
+                      ),
+                      backgroundColor: _isHintMode ? const Color(0xFFDCA134).withValues(alpha: 0.15) : null,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
@@ -225,6 +240,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
+                              if (_isHintMode) {
+                                notifier.useHint(house, cat);
+                                setState(() {
+                                  _isHintMode = false;
+                                });
+                                return;
+                              }
                               _showPicker(context, cat, ['-', ...state.options[cat]!], (val) {
                                 notifier.updateAssignment(house, cat, val);
                               });

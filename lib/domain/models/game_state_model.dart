@@ -40,6 +40,9 @@ class GameStateModel extends HiveObject {
   @HiveField(11, defaultValue: '')
   final String notes;
 
+  @HiveField(12, defaultValue: 0)
+  final int hintsUsed;
+
   GameStateModel({
     required this.categories,
     required this.options,
@@ -53,7 +56,19 @@ class GameStateModel extends HiveObject {
     this.dailyDate,
     this.crossedClues = const [],
     this.notes = '',
+    this.hintsUsed = 0,
   });
+
+  int get maxHints {
+    final housesCount = options['House']?.length ?? 5;
+    final categoriesCount = categories.length;
+    if (housesCount <= 3 || (housesCount == 4 && categoriesCount <= 4)) {
+      return 1;
+    }
+    return 2;
+  }
+
+  int get remainingHints => (maxHints - hintsUsed).clamp(0, maxHints);
 
   GameStateModel copyWith({
     List<String>? categories,
@@ -68,6 +83,7 @@ class GameStateModel extends HiveObject {
     String? dailyDate,
     List<String>? crossedClues,
     String? notes,
+    int? hintsUsed,
   }) {
     return GameStateModel(
       categories: categories ?? this.categories,
@@ -82,6 +98,7 @@ class GameStateModel extends HiveObject {
       dailyDate: dailyDate ?? this.dailyDate,
       crossedClues: crossedClues ?? this.crossedClues,
       notes: notes ?? this.notes,
+      hintsUsed: hintsUsed ?? this.hintsUsed,
     );
   }
 }

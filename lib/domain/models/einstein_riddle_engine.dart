@@ -7,68 +7,162 @@ part 'einstein_riddle_engine.g.dart';
 class EinsteinRiddleEngine {
   final Random _random = Random();
 
-  static const List<String> _colors = ['Red', 'Green', 'Blue', 'Yellow', 'White'];
-  static const List<String> _nationalities = ['Brit', 'Swede', 'Dane', 'Norwegian', 'German'];
-  static const List<String> _drinks = ['Tea', 'Coffee', 'Milk', 'Beer', 'Water'];
-  static const List<String> _pets = ['Dog', 'Bird', 'Cat', 'Horse', 'Fish'];
-  static const List<String> _cigars = ['Pall Mall', 'Dunhill', 'Blue Master', 'Prince', 'Blends'];
+  static const List<Map<String, dynamic>> _themes = [
+    {
+      'name': 'Classic',
+      'categories': {
+        'Nationality': ['Brit', 'Swede', 'Dane', 'Norwegian', 'German'],
+        'Color': ['Red', 'Green', 'Blue', 'Yellow', 'White'],
+        'Drink': ['Tea', 'Coffee', 'Milk', 'Juice', 'Water'],
+        'Pet': ['Dog', 'Bird', 'Cat', 'Horse', 'Fish'],
+        'Hobby': ['Painting', 'Violin', 'Chess', 'Gardening', 'Reading'],
+      }
+    },
+    {
+      'name': 'Detective Manor',
+      'categories': {
+        'Suspect': ['Colonel', 'Professor', 'Duchess', 'Butler', 'Detective'],
+        'Color': ['Crimson', 'Emerald', 'Sapphire', 'Amber', 'Violet'],
+        'Weapon': ['Dagger', 'Revolver', 'Rope', 'Wrench', 'Candlestick'],
+        'Motive': ['Jealousy', 'Greed', 'Revenge', 'Blackmail', 'Secret'],
+        'Evidence': ['Fingerprint', 'Letter', 'Footprint', 'Watch', 'Key'],
+      }
+    },
+    {
+      'name': 'Fantasy Realm',
+      'categories': {
+        'Hero': ['Wizard', 'Paladin', 'Ranger', 'Rogue', 'Druid'],
+        'Race': ['Elf', 'Dwarf', 'Human', 'Orc', 'Gnome'],
+        'Familiar': ['Owl', 'Wolf', 'Dragon', 'Raven', 'Fox'],
+        'Artifact': ['Staff', 'Crystal', 'Ring', 'Amulet', 'Tome'],
+        'Element': ['Fire', 'Frost', 'Lightning', 'Shadow', 'Nature'],
+      }
+    },
+    {
+      'name': 'Cosmic Expedition',
+      'categories': {
+        'Astronaut': ['Orion', 'Nova', 'Atlas', 'Vega', 'Phoenix'],
+        'Planet': ['Mars', 'Jupiter', 'Saturn', 'Neptune', 'Kepler'],
+        'Role': ['Pilot', 'Engineer', 'Scientist', 'Medic', 'Commander'],
+        'Device': ['Scanner', 'Beacon', 'Laser', 'Terminal', 'Drone'],
+        'Mission': ['Survey', 'Rescue', 'Mining', 'Defense', 'Research'],
+      }
+    },
+    {
+      'name': 'Harbor Town',
+      'categories': {
+        'Resident': ['Alice', 'Benjamin', 'Clara', 'Daniel', 'Emma'],
+        'Profession': ['Baker', 'Sailor', 'Florist', 'Blacksmith', 'Artist'],
+        'Vehicle': ['Bicycle', 'Boat', 'Scooter', 'Cart', 'Motorcycle'],
+        'Dish': ['Apple Pie', 'Stew', 'Roast', 'Seafood', 'Pancakes'],
+        'Flower': ['Rose', 'Tulip', 'Sunflower', 'Orchid', 'Lily'],
+      }
+    },
+  ];
 
-  Map<String, dynamic> generatePuzzle({int housesCount = 5, int categoriesCount = 6, int? seed}) {
+  Map<String, dynamic> generatePuzzle({
+    int housesCount = 5,
+    int categoriesCount = 6,
+    int? seed,
+  }) {
     final rand = seed != null ? Random(seed) : _random;
+    final themeIndex = rand.nextInt(_themes.length);
+    final theme = _themes[themeIndex];
+    final themeCats = theme['categories'] as Map<String, List<String>>;
+
+    final availableCatKeys = themeCats.keys.toList();
+    final selectedCatKeys = availableCatKeys.sublist(0, min(categoriesCount - 1, availableCatKeys.length));
+
+    final options = <String, List<String>>{
+      'House': List.generate(housesCount, (i) => (i + 1).toString()),
+    };
+
+    for (var cat in selectedCatKeys) {
+      final pool = themeCats[cat]!;
+      options[cat] = List<String>.from(pool.sublist(0, min(housesCount, pool.length)))..shuffle(rand);
+    }
+
+    final categories = ['House', ...selectedCatKeys];
+
     List<Map<String, String>> solution;
     List<Clue> clues;
 
-    final availableCategories = ['Color', 'Nationality', 'Drink', 'Pet', 'Cigar'];
-    final categories = availableCategories.sublist(0, categoriesCount - 1);
-
+    int attempts = 0;
     do {
-      solution = _generateRandomSolution(housesCount, categories, rand);
-      clues = _generateSolvableClues(solution, housesCount, categories, rand);
-    } while (clues.isEmpty);
-
-    final houses = List.generate(housesCount, (i) => (i + 1).toString());
-    final options = {
-      'House': houses,
-      if (categories.contains('Color')) 'Color': List<String>.from(_colors.sublist(0, housesCount))..shuffle(rand),
-      if (categories.contains('Nationality')) 'Nationality': List<String>.from(_nationalities.sublist(0, housesCount))..shuffle(rand),
-      if (categories.contains('Drink')) 'Drink': List<String>.from(_drinks.sublist(0, housesCount))..shuffle(rand),
-      if (categories.contains('Pet')) 'Pet': List<String>.from(_pets.sublist(0, housesCount))..shuffle(rand),
-      if (categories.contains('Cigar')) 'Cigar': List<String>.from(_cigars.sublist(0, housesCount))..shuffle(rand),
-    };
+      attempts++;
+      solution = _generateRandomSolution(housesCount, selectedCatKeys, options, rand);
+      clues = _generateSolvableClues(solution, housesCount, selectedCatKeys, options, rand);
+    } while (clues.isEmpty && attempts < 50);
 
     final mappedSolution = <String, Map<String, String>>{};
     for (var i = 0; i < housesCount; i++) {
       mappedSolution[(i + 1).toString()] = {
-        for (var cat in categories) cat: solution[i][cat]!,
+        for (var cat in selectedCatKeys) cat: solution[i][cat]!,
       };
     }
 
     return {
-      'categories': ['House', ...categories],
+      'categories': categories,
       'options': options,
       'clues': clues.map((c) => c.text).toList(),
       'solution': mappedSolution,
     };
   }
 
-  List<Map<String, String>> _generateRandomSolution(int housesCount, List<String> categories, Random rand) {
-    final colors = List<String>.from(_colors.sublist(0, housesCount))..shuffle(rand);
-    final nationalities = List<String>.from(_nationalities.sublist(0, housesCount))..shuffle(rand);
-    final drinks = List<String>.from(_drinks.sublist(0, housesCount))..shuffle(rand);
-    final pets = List<String>.from(_pets.sublist(0, housesCount))..shuffle(rand);
-    final cigars = List<String>.from(_cigars.sublist(0, housesCount))..shuffle(rand);
+  List<Map<String, String>> _generateRandomSolution(
+    int housesCount,
+    List<String> categories,
+    Map<String, List<String>> options,
+    Random rand,
+  ) {
+    final shuffledPerCat = <String, List<String>>{};
+    for (var cat in categories) {
+      shuffledPerCat[cat] = List<String>.from(options[cat]!)..shuffle(rand);
+    }
 
     return List.generate(housesCount, (i) => {
-      if (categories.contains('Color')) 'Color': colors[i],
-      if (categories.contains('Nationality')) 'Nationality': nationalities[i],
-      if (categories.contains('Drink')) 'Drink': drinks[i],
-      if (categories.contains('Pet')) 'Pet': pets[i],
-      if (categories.contains('Cigar')) 'Cigar': cigars[i],
+      for (var cat in categories) cat: shuffledPerCat[cat]![i],
     });
   }
 
-  List<Clue> _generateSolvableClues(List<Map<String, String>> solution, int housesCount, List<String> categories, Random rand) {
-    final allClues = <Clue>[];
+  List<Clue> _generateSolvableClues(
+    List<Map<String, String>> solution,
+    int housesCount,
+    List<String> categories,
+    Map<String, List<String>> options,
+    Random rand,
+  ) {
+    final anchorClues = <Clue>[];
+    final relationalClues = <Clue>[];
+    final complexClues = <Clue>[];
+
+    for (var cat in categories) {
+      for (var h = 0; h < housesCount; h++) {
+        final val = solution[h][cat]!;
+        anchorClues.add(Clue(
+          _formatClue(housesCount, cat, val, 'House', (h + 1).toString(), ClueType.fixedHouse, rand),
+          [cat, val, 'House', (h + 1).toString()],
+          ClueType.fixedHouse,
+        ));
+
+        if (h == 0 || h == housesCount - 1) {
+          anchorClues.add(Clue(
+            _formatClue(housesCount, cat, val, '', '', ClueType.atEnd, rand),
+            [cat, val],
+            ClueType.atEnd,
+          ));
+        }
+
+        if (housesCount >= 4) {
+          final wrongH = (h + 1) % housesCount;
+          relationalClues.add(Clue(
+            _formatClue(housesCount, cat, val, 'House', (wrongH + 1).toString(), ClueType.notFixedHouse, rand),
+            [cat, val, 'House', (wrongH + 1).toString()],
+            ClueType.notFixedHouse,
+          ));
+        }
+      }
+    }
 
     for (var i = 0; i < categories.length; i++) {
       for (var j = i + 1; j < categories.length; j++) {
@@ -77,15 +171,20 @@ class EinsteinRiddleEngine {
         for (var h = 0; h < housesCount; h++) {
           final valA = solution[h][catA]!;
           final valB = solution[h][catB]!;
-          allClues.add(Clue(_formatClue(housesCount, catA, valA, catB, valB, ClueType.sameHouse), [catA, valA, catB, valB], ClueType.sameHouse));
-        }
-      }
-    }
+          relationalClues.add(Clue(
+            _formatClue(housesCount, catA, valA, catB, valB, ClueType.sameHouse, rand),
+            [catA, valA, catB, valB],
+            ClueType.sameHouse,
+          ));
 
-    for (var cat in categories) {
-      for (var h = 0; h < housesCount; h++) {
-        final val = solution[h][cat]!;
-        allClues.add(Clue(_formatClue(housesCount, cat, val, 'House', (h + 1).toString(), ClueType.fixedHouse), [cat, val, 'House', (h + 1).toString()], ClueType.fixedHouse));
+          final otherH = (h + 1) % housesCount;
+          final wrongValB = solution[otherH][catB]!;
+          complexClues.add(Clue(
+            _formatClue(housesCount, catA, valA, catB, wrongValB, ClueType.notSameHouse, rand),
+            [catA, valA, catB, wrongValB],
+            ClueType.notSameHouse,
+          ));
+        }
       }
     }
 
@@ -93,32 +192,106 @@ class EinsteinRiddleEngine {
       for (var j = 0; j < categories.length; j++) {
         final catA = categories[i];
         final catB = categories[j];
-        
+
         for (var h = 0; h < housesCount - 1; h++) {
           final valA = solution[h][catA]!;
-          final valB = solution[h+1][catB]!;
-          allClues.add(Clue(_formatClue(housesCount, catA, valA, catB, valB, ClueType.leftOf), [catA, valA, catB, valB], ClueType.leftOf));
+          final valB = solution[h + 1][catB]!;
+          relationalClues.add(Clue(
+            _formatClue(housesCount, catA, valA, catB, valB, ClueType.leftOf, rand),
+            [catA, valA, catB, valB],
+            ClueType.leftOf,
+          ));
         }
 
         for (var h = 0; h < housesCount - 1; h++) {
           final valA = solution[h][catA]!;
-          final valB = solution[h+1][catB]!;
-          allClues.add(Clue(_formatClue(housesCount, catA, valA, catB, valB, ClueType.nextTo), [catA, valA, catB, valB], ClueType.nextTo));
-          allClues.add(Clue(_formatClue(housesCount, catB, valB, catA, valA, ClueType.nextTo), [catB, valB, catA, valA], ClueType.nextTo));
+          final valB = solution[h + 1][catB]!;
+          relationalClues.add(Clue(
+            _formatClue(housesCount, catA, valA, catB, valB, ClueType.nextTo, rand),
+            [catA, valA, catB, valB],
+            ClueType.nextTo,
+          ));
+          relationalClues.add(Clue(
+            _formatClue(housesCount, catB, valB, catA, valA, ClueType.nextTo, rand),
+            [catB, valB, catA, valA],
+            ClueType.nextTo,
+          ));
+        }
+
+        for (var hA = 0; hA < housesCount - 2; hA++) {
+          for (var hB = hA + 2; hB < housesCount; hB++) {
+            final valA = solution[hA][catA]!;
+            final valB = solution[hB][catB]!;
+            complexClues.add(Clue(
+              _formatClue(housesCount, catA, valA, catB, valB, ClueType.somewhereLeftOf, rand),
+              [catA, valA, catB, valB],
+              ClueType.somewhereLeftOf,
+            ));
+          }
         }
       }
     }
 
-    allClues.shuffle(rand);
+    if (housesCount >= 4 && categories.length >= 2) {
+      for (var h = 1; h < housesCount - 1; h++) {
+        final catA = categories[0];
+        final catB = categories[min(1, categories.length - 1)];
+        final catC = categories[min(2, categories.length - 1)];
+        final valA = solution[h][catA]!;
+        final valB = solution[h - 1][catB]!;
+        final valC = solution[h + 1][catC]!;
 
+        complexClues.add(Clue(
+          _formatClue(housesCount, catA, valA, catB, valB, ClueType.between, rand, catC: catC, valC: valC),
+          [catA, valA, catB, valB, catC, valC],
+          ClueType.between,
+        ));
+      }
+    }
+
+    anchorClues.shuffle(rand);
+    relationalClues.shuffle(rand);
+    complexClues.shuffle(rand);
+
+    final isEasy = housesCount <= 3 || (housesCount == 4 && categories.length <= 3);
+    final isMedium = housesCount == 4 || (housesCount == 5 && categories.length <= 4);
+
+    final candidateClues = <Clue>[];
+    if (anchorClues.isNotEmpty) {
+      candidateClues.add(anchorClues.removeLast());
+      if (isEasy && anchorClues.isNotEmpty) {
+        candidateClues.add(anchorClues.removeLast());
+      }
+    }
+
+    if (isEasy) {
+      candidateClues.addAll(relationalClues);
+      candidateClues.addAll(anchorClues);
+      candidateClues.addAll(complexClues);
+    } else if (isMedium) {
+      candidateClues.addAll(relationalClues);
+      candidateClues.addAll(complexClues);
+      candidateClues.addAll(anchorClues);
+    } else {
+      candidateClues.addAll(complexClues);
+      candidateClues.addAll(relationalClues);
+      candidateClues.addAll(anchorClues);
+    }
+
+    final solver = EinsteinSolver(housesCount, categories, options);
     final selectedClues = <Clue>[];
-    final solver = EinsteinSolver(housesCount, categories);
 
-    for (var clue in allClues) {
-      selectedClues.add(clue);
+    final minInitialClues = (categories.length - 1) + (housesCount - 2);
+    int idx = 0;
+    while (idx < minInitialClues && idx < candidateClues.length) {
+      selectedClues.add(candidateClues[idx++]);
+    }
+
+    while (idx < candidateClues.length) {
       if (solver.hasUniqueSolution(selectedClues)) {
         break;
       }
+      selectedClues.add(candidateClues[idx++]);
     }
 
     if (!solver.hasUniqueSolution(selectedClues)) return [];
@@ -134,76 +307,79 @@ class EinsteinRiddleEngine {
     return minimized;
   }
 
-  String _formatClue(int housesCount, String catA, String valA, String catB, String valB, ClueType type) {
+  String _formatClue(
+    int housesCount,
+    String catA,
+    String valA,
+    String catB,
+    String valB,
+    ClueType type,
+    Random rand, {
+    String? catC,
+    String? valC,
+  }) {
     switch (type) {
       case ClueType.sameHouse:
-        final order = ['Nationality', 'Drink', 'Cigar', 'Pet', 'Color'];
-        String c1 = catA, v1 = valA, c2 = catB, v2 = valB;
-        if (order.indexOf(catA) > order.indexOf(catB)) {
-          c1 = catB; v1 = valB; c2 = catA; v2 = valA;
-        }
+        final templates = [
+          "The $valA and the $valB share the same house.",
+          "The $valA is in the same house as the $valB.",
+          "The occupant with $valA has $valB.",
+        ];
+        return templates[rand.nextInt(templates.length)];
 
-        if (c1 == 'Nationality') {
-          if (c2 == 'Drink') return "The $v1 drinks $v2.";
-          if (c2 == 'Cigar') return "The $v1 smokes $v2.";
-          if (c2 == 'Pet') return "The $v1 keeps ${_petPlural(v2)}.";
-          if (c2 == 'Color') return "The $v1 lives in the $v2 house.";
-        }
-        if (c1 == 'Drink') {
-          if (c2 == 'Cigar') return "The $v1 drinker smokes $v2.";
-          if (c2 == 'Pet') return "The $v1 drinker keeps ${_petPlural(v2)}.";
-          if (c2 == 'Color') return "The $v1 drinker lives in the $v2 house.";
-        }
-        if (c1 == 'Cigar') {
-          if (c2 == 'Pet') return "The $v1 smoker keeps ${_petPlural(v2)}.";
-          if (c2 == 'Color') return "The $v1 smoker lives in the $v2 house.";
-        }
-        if (c1 == 'Pet') {
-          if (c2 == 'Color') return "The owner of the ${_petPlural(v1)} lives in the $v2 house.";
-        }
-        return "The $v1 and the $v2 are in the same house.";
+      case ClueType.notSameHouse:
+        final templates = [
+          "The $valA is not in the same house as the $valB.",
+          "The $valA and the $valB are in different houses.",
+          "The occupant with $valA does not have $valB.",
+        ];
+        return templates[rand.nextInt(templates.length)];
 
       case ClueType.fixedHouse:
-        if (catA == 'Nationality') {
-            if (valB == '1') return "The $valA lives in the first house.";
-            final middleHouse = (housesCount % 2 != 0) ? ((housesCount + 1) ~/ 2).toString() : null;
-            if (middleHouse != null && valB == middleHouse) return "The $valA lives in the middle house.";
-            return "The $valA lives in house $valB.";
+        if (valB == '1') return "The $valA is in the first house.";
+        if (valB == housesCount.toString()) return "The $valA is in the last house.";
+        final middleHouse = (housesCount % 2 != 0) ? ((housesCount + 1) ~/ 2).toString() : null;
+        if (middleHouse != null && valB == middleHouse) {
+          return "The $valA is in the middle house.";
         }
-        if (catA == 'Drink') return "The $valA drinker lives in house $valB.";
-        if (catA == 'Cigar') return "The $valA smoker lives in house $valB.";
-        if (catA == 'Pet') return "The owner of the ${_petPlural(valA)} lives in house $valB.";
-        if (catA == 'Color') return "The resident of the $valA house lives in house $valB.";
-        return "The occupant of house $valB is the $valA.";
+        return "The $valA is in house $valB.";
+
+      case ClueType.notFixedHouse:
+        if (valB == '1') return "The $valA is not in the first house.";
+        if (valB == housesCount.toString()) return "The $valA is not in the last house.";
+        return "The $valA is not in house $valB.";
+
+      case ClueType.atEnd:
+        final templates = [
+          "The $valA is in one of the end houses.",
+          "The $valA occupies an end house.",
+        ];
+        return templates[rand.nextInt(templates.length)];
 
       case ClueType.leftOf:
-        String p1 = _propertyDesc(catA, valA);
-        String p2 = _propertyDesc(catB, valB);
-        return "The $p1 lives immediately to the left of the $p2.";
+        final templates = [
+          "The $valA is immediately to the left of the $valB.",
+          "The $valA is directly to the left of the $valB.",
+        ];
+        return templates[rand.nextInt(templates.length)];
+
+      case ClueType.somewhereLeftOf:
+        final templates = [
+          "The $valA is somewhere to the left of the $valB.",
+          "The $valA is in a house to the left of the $valB.",
+        ];
+        return templates[rand.nextInt(templates.length)];
 
       case ClueType.nextTo:
-        String p1 = _propertyDesc(catA, valA);
-        String p2 = _propertyDesc(catB, valB);
-        return "The $p1 lives next to the $p2.";
+        final templates = [
+          "The $valA lives next to the $valB.",
+          "The $valA and the $valB are neighbors.",
+        ];
+        return templates[rand.nextInt(templates.length)];
+
+      case ClueType.between:
+        return "The $valA is between the $valB and the $valC.";
     }
-  }
-
-  String _petPlural(String pet) {
-    if (pet == 'Dog') return 'dogs';
-    if (pet == 'Bird') return 'birds';
-    if (pet == 'Cat') return 'cats';
-    if (pet == 'Horse') return 'horses';
-    if (pet == 'Fish') return 'fish';
-    return pet;
-  }
-
-  String _propertyDesc(String cat, String val) {
-    if (cat == 'Color') return "resident of the $val house";
-    if (cat == 'Nationality') return val;
-    if (cat == 'Drink') return "$val drinker";
-    if (cat == 'Cigar') return "$val smoker";
-    if (cat == 'Pet') return "owner of the ${_petPlural(val)}";
-    return val;
   }
 
   bool checkVictory(Map<String, Map<String, String>> userSolution, Map<String, Map<String, String>> actualSolution) {
@@ -228,7 +404,17 @@ enum ClueType {
   @HiveField(2)
   nextTo,
   @HiveField(3)
-  fixedHouse
+  fixedHouse,
+  @HiveField(4)
+  notSameHouse,
+  @HiveField(5)
+  somewhereLeftOf,
+  @HiveField(6)
+  between,
+  @HiveField(7)
+  atEnd,
+  @HiveField(8)
+  notFixedHouse
 }
 
 @HiveType(typeId: 2)
@@ -239,151 +425,209 @@ class Clue {
   final ClueType type;
   @HiveField(2)
   final List<String> data;
-  
+
   Clue(this.text, this.data, this.type);
 }
 
 class EinsteinSolver {
   final int housesCount;
   final List<String> categories;
-  
-  EinsteinSolver(this.housesCount, this.categories);
+  final Map<String, List<String>> options;
+
+  static final Map<int, List<List<int>>> _permsCache = {
+    3: _generatePerms(3),
+    4: _generatePerms(4),
+    5: _generatePerms(5),
+  };
+
+  static List<List<int>> _generatePerms(int n) {
+    final result = <List<int>>[];
+    void permute(List<int> arr, int k) {
+      if (k == n) {
+        result.add(List<int>.from(arr));
+        return;
+      }
+      for (int i = k; i < n; i++) {
+        final t = arr[k];
+        arr[k] = arr[i];
+        arr[i] = t;
+        permute(arr, k + 1);
+        final t2 = arr[k];
+        arr[k] = arr[i];
+        arr[i] = t2;
+      }
+    }
+    permute(List.generate(n, (i) => i), 0);
+    return result;
+  }
+
+  EinsteinSolver(this.housesCount, this.categories, this.options);
 
   bool hasUniqueSolution(List<Clue> clues) {
-    int solutions = 0;
-    
-    final grid = List.generate(housesCount, (_) => List.filled(categories.length, -1));
-    
+    final nonHouseCats = categories.where((c) => c != 'House').toList();
+    final numCats = nonHouseCats.length;
     final catIdx = <String, int>{};
-    for (var i = 0; i < categories.length; i++) {
-      catIdx[categories[i]] = i;
+    for (var i = 0; i < numCats; i++) {
+      catIdx[nonHouseCats[i]] = i;
     }
-    
-    final constraints = clues.map((c) {
-      if (c.type == ClueType.fixedHouse) {
-        return _Constraint(
-          catIdx[c.data[0]]!,
-          _valIdx(c.data[0], c.data[1]),
-          -1,
-          -1,
-          ClueType.fixedHouse,
-          hB: int.parse(c.data[3]) - 1,
-        );
-      } else {
-        return _Constraint(
-          catIdx[c.data[0]]!,
-          _valIdx(c.data[0], c.data[1]),
-          catIdx[c.data[2]]!,
-          _valIdx(c.data[2], c.data[3]),
-          c.type,
-        );
-      }
-    }).toList();
 
-    void solve(int h, int c) {
+    final unary = List.generate(numCats, (_) => <_Constraint>[]);
+    final binary = List.generate(numCats, (_) => List.generate(numCats, (_) => <_Constraint>[]));
+    final ternary = List.generate(numCats, (_) => <_Constraint>[]);
+
+    for (var c in clues) {
+      if (c.type == ClueType.fixedHouse || c.type == ClueType.notFixedHouse) {
+        final cA = catIdx[c.data[0]] ?? -1;
+        final vA = options[c.data[0]]?.indexOf(c.data[1]) ?? -1;
+        final hB = int.parse(c.data[3]) - 1;
+        if (cA != -1 && vA != -1) {
+          unary[cA].add(_Constraint(cA, vA, -1, -1, c.type, hB: hB));
+        }
+      } else if (c.type == ClueType.atEnd) {
+        final cA = catIdx[c.data[0]] ?? -1;
+        final vA = options[c.data[0]]?.indexOf(c.data[1]) ?? -1;
+        if (cA != -1 && vA != -1) {
+          unary[cA].add(_Constraint(cA, vA, -1, -1, c.type));
+        }
+      } else if (c.type == ClueType.between) {
+        final cA = catIdx[c.data[0]] ?? -1;
+        final vA = options[c.data[0]]?.indexOf(c.data[1]) ?? -1;
+        final cB = catIdx[c.data[2]] ?? -1;
+        final vB = options[c.data[2]]?.indexOf(c.data[3]) ?? -1;
+        final cC = catIdx[c.data[4]] ?? -1;
+        final vC = options[c.data[4]]?.indexOf(c.data[5]) ?? -1;
+
+        if (cA != -1 && vA != -1 && cB != -1 && vB != -1 && cC != -1 && vC != -1) {
+          final maxC = max(cA, max(cB, cC));
+          ternary[maxC].add(_Constraint(cA, vA, cB, vB, c.type, catC: cC, valC: vC));
+        }
+      } else {
+        final cA = catIdx[c.data[0]] ?? -1;
+        final vA = options[c.data[0]]?.indexOf(c.data[1]) ?? -1;
+        final cB = catIdx[c.data[2]] ?? -1;
+        final vB = options[c.data[2]]?.indexOf(c.data[3]) ?? -1;
+
+        if (cA != -1 && vA != -1 && cB != -1 && vB != -1 && cA != cB) {
+          final maxC = max(cA, cB);
+          final minC = min(cA, cB);
+          binary[maxC][minC].add(_Constraint(cA, vA, cB, vB, c.type));
+        }
+      }
+    }
+
+    final basePerms = _permsCache[housesCount] ?? _generatePerms(housesCount);
+    final candidatePerms = List.generate(numCats, (cIdx) {
+      final uList = unary[cIdx];
+      if (uList.isEmpty) return basePerms;
+      return basePerms.where((p) {
+        for (var u in uList) {
+          final pos = p[u.valA];
+          if (u.type == ClueType.fixedHouse) {
+            if (pos != u.hB) return false;
+          } else if (u.type == ClueType.notFixedHouse) {
+            if (pos == u.hB) return false;
+          } else if (u.type == ClueType.atEnd) {
+            if (pos != 0 && pos != housesCount - 1) return false;
+          }
+        }
+        return true;
+      }).toList();
+    });
+
+    for (var perms in candidatePerms) {
+      if (perms.isEmpty) return false;
+    }
+
+    int solutions = 0;
+    final chosen = List<List<int>?>.filled(numCats, null);
+
+    void search(int cIdx) {
       if (solutions > 1) return;
-      if (h == housesCount) {
+      if (cIdx == numCats) {
         solutions++;
         return;
       }
 
-      int nextH = h, nextC = c + 1;
-      if (nextC == categories.length) {
-        nextH = h + 1;
-        nextC = 0;
-      }
+      final perms = candidatePerms[cIdx];
+      for (var perm in perms) {
+        bool valid = true;
+        for (int prev = 0; prev < cIdx; prev++) {
+          final bList = binary[cIdx][prev];
+          if (bList.isNotEmpty) {
+            final prevPerm = chosen[prev]!;
+            for (var b in bList) {
+              final posA = (b.catA == cIdx) ? perm[b.valA] : prevPerm[b.valA];
+              final posB = (b.catB == cIdx) ? perm[b.valB] : prevPerm[b.valB];
 
-      for (int v = 0; v < housesCount; v++) {
-        bool alreadyUsed = false;
-        for (int i = 0; i < h; i++) {
-          if (grid[i][c] == v) {
-            alreadyUsed = true;
-            break;
+              if (b.type == ClueType.sameHouse) {
+                if (posA != posB) {
+                  valid = false;
+                  break;
+                }
+              } else if (b.type == ClueType.notSameHouse) {
+                if (posA == posB) {
+                  valid = false;
+                  break;
+                }
+              } else if (b.type == ClueType.leftOf) {
+                if (posA + 1 != posB) {
+                  valid = false;
+                  break;
+                }
+              } else if (b.type == ClueType.somewhereLeftOf) {
+                if (posA >= posB) {
+                  valid = false;
+                  break;
+                }
+              } else if (b.type == ClueType.nextTo) {
+                if ((posA - posB).abs() != 1) {
+                  valid = false;
+                  break;
+                }
+              }
+            }
+            if (!valid) break;
           }
         }
-        if (alreadyUsed) continue;
+        if (!valid) continue;
 
-        grid[h][c] = v;
-        if (_isPartiallyValid(grid, h, c, constraints)) {
-          solve(nextH, nextC);
+        final tList = ternary[cIdx];
+        if (tList.isNotEmpty) {
+          for (var t in tList) {
+            final posA = (t.catA == cIdx) ? perm[t.valA] : chosen[t.catA]![t.valA];
+            final posB = (t.catB == cIdx) ? perm[t.valB] : chosen[t.catB]![t.valB];
+            final posC = (t.catC == cIdx) ? perm[t.valC] : chosen[t.catC]![t.valC];
+
+            if (!((posB < posA && posA < posC) || (posC < posA && posA < posB))) {
+              valid = false;
+              break;
+            }
+          }
+          if (!valid) continue;
         }
-        grid[h][c] = -1;
+
+        chosen[cIdx] = perm;
+        search(cIdx + 1);
+        chosen[cIdx] = null;
       }
     }
 
-    solve(0, 0);
+    search(0);
     return solutions == 1;
-  }
-
-  int _valIdx(String category, String value) {
-    if (category == 'Color') return EinsteinRiddleEngine._colors.indexOf(value);
-    if (category == 'Nationality') return EinsteinRiddleEngine._nationalities.indexOf(value);
-    if (category == 'Drink') return EinsteinRiddleEngine._drinks.indexOf(value);
-    if (category == 'Pet') return EinsteinRiddleEngine._pets.indexOf(value);
-    if (category == 'Cigar') return EinsteinRiddleEngine._cigars.indexOf(value);
-    return -1;
-  }
-
-  bool _isPartiallyValid(List<List<int>> grid, int lastH, int lastC, List<_Constraint> constraints) {
-    for (var con in constraints) {
-      if (con.type == ClueType.fixedHouse) {
-        if (grid[con.hB][con.catA] != -1 && grid[con.hB][con.catA] != con.valA) return false;
-        for (int i = 0; i < housesCount; i++) {
-          if (grid[i][con.catA] == con.valA && i != con.hB) return false;
-        }
-      } else if (con.type == ClueType.sameHouse) {
-        for (int i = 0; i < housesCount; i++) {
-          final vA = grid[i][con.catA];
-          final vB = grid[i][con.catB];
-          if (vA != -1 && vB != -1) {
-            if (vA == con.valA && vB != con.valB) return false;
-            if (vA != con.valA && vB == con.valB) return false;
-          }
-        }
-      } else if (con.type == ClueType.leftOf) {
-        int posA = -1, posB = -1;
-        for (int i = 0; i < housesCount; i++) {
-          if (grid[i][con.catA] == con.valA) posA = i;
-          if (grid[i][con.catB] == con.valB) posB = i;
-        }
-        if (posA != -1 && posB != -1 && posA != posB - 1) return false;
-        if (posA == housesCount - 1) return false;
-        if (posB == 0) return false;
-        
-        if (posA != -1 && posA < housesCount - 1) {
-            final nextValB = grid[posA + 1][con.catB];
-            if (nextValB != -1 && nextValB != con.valB) return false;
-        }
-        if (posB != -1 && posB > 0) {
-            final prevValA = grid[posB - 1][con.catA];
-            if (prevValA != -1 && prevValA != con.valA) return false;
-        }
-      } else if (con.type == ClueType.nextTo) {
-        int posA = -1, posB = -1;
-        for (int i = 0; i < housesCount; i++) {
-          if (grid[i][con.catA] == con.valA) posA = i;
-          if (grid[i][con.catB] == con.valB) posB = i;
-        }
-        if (posA != -1 && posB != -1 && (posA - posB).abs() != 1) return false;
-        
-        if (posA != -1) {
-            bool leftPossible = posA > 0 && (grid[posA - 1][con.catB] == -1 || grid[posA - 1][con.catB] == con.valB);
-            bool rightPossible = posA < housesCount - 1 && (grid[posA + 1][con.catB] == -1 || grid[posA + 1][con.catB] == con.valB);
-            if (!leftPossible && !rightPossible) return false;
-        }
-        if (posB != -1) {
-            bool leftPossible = posB > 0 && (grid[posB - 1][con.catA] == -1 || grid[posB - 1][con.catA] == con.valA);
-            bool rightPossible = posB < housesCount - 1 && (grid[posB + 1][con.catA] == -1 || grid[posB + 1][con.catA] == con.valA);
-            if (!leftPossible && !rightPossible) return false;
-        }
-      }
-    }
-    return true;
   }
 }
 
 class _Constraint {
-  final int catA, valA, catB, valB, hB;
+  final int catA, valA, catB, valB, catC, valC, hB;
   final ClueType type;
-  _Constraint(this.catA, this.valA, this.catB, this.valB, this.type, {this.hB = -1});
+  _Constraint(
+    this.catA,
+    this.valA,
+    this.catB,
+    this.valB,
+    this.type, {
+    this.catC = -1,
+    this.valC = -1,
+    this.hB = -1,
+  });
 }

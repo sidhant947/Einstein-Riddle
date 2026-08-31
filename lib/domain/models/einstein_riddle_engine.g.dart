@@ -86,6 +86,16 @@ class ClueTypeAdapter extends TypeAdapter<ClueType> {
         return ClueType.nextTo;
       case 3:
         return ClueType.fixedHouse;
+      case 4:
+        return ClueType.notSameHouse;
+      case 5:
+        return ClueType.somewhereLeftOf;
+      case 6:
+        return ClueType.between;
+      case 7:
+        return ClueType.atEnd;
+      case 8:
+        return ClueType.notFixedHouse;
       default:
         return ClueType.sameHouse;
     }
@@ -105,6 +115,21 @@ class ClueTypeAdapter extends TypeAdapter<ClueType> {
         break;
       case ClueType.fixedHouse:
         writer.writeByte(3);
+        break;
+      case ClueType.notSameHouse:
+        writer.writeByte(4);
+        break;
+      case ClueType.somewhereLeftOf:
+        writer.writeByte(5);
+        break;
+      case ClueType.between:
+        writer.writeByte(6);
+        break;
+      case ClueType.atEnd:
+        writer.writeByte(7);
+        break;
+      case ClueType.notFixedHouse:
+        writer.writeByte(8);
         break;
     }
   }
