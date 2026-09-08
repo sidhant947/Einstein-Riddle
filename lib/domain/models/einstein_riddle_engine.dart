@@ -307,6 +307,55 @@ class EinsteinRiddleEngine {
     return minimized;
   }
 
+  String _entity(String cat, String val, {bool start = false}) {
+    String phrase;
+    switch (cat) {
+      case 'Resident':
+      case 'Astronaut':
+      case 'Planet':
+        phrase = val;
+        break;
+      case 'Color':
+        phrase = 'the $val house';
+        break;
+      case 'Drink':
+        phrase = 'the $val drinker';
+        break;
+      case 'Pet':
+        phrase = 'the $val owner';
+        break;
+      case 'Hobby':
+        phrase = 'the $val enthusiast';
+        break;
+      case 'Motive':
+        phrase = 'the $val motive';
+        break;
+      case 'Evidence':
+        phrase = 'the $val evidence';
+        break;
+      case 'Familiar':
+        phrase = 'the $val familiar';
+        break;
+      case 'Element':
+        phrase = 'the $val element';
+        break;
+      case 'Mission':
+        phrase = 'the $val mission';
+        break;
+      case 'Dish':
+        phrase = 'the $val dish';
+        break;
+      case 'House':
+        return 'House $val';
+      default:
+        phrase = 'the $val';
+    }
+    if (start && phrase.startsWith('the ')) {
+      return 'The ${phrase.substring(4)}';
+    }
+    return phrase;
+  }
+
   String _formatClue(
     int housesCount,
     String catA,
@@ -320,65 +369,74 @@ class EinsteinRiddleEngine {
   }) {
     switch (type) {
       case ClueType.sameHouse:
-        final templates = [
-          "The $valA and the $valB share the same house.",
-          "The $valA is in the same house as the $valB.",
-          "The occupant with $valA has $valB.",
-        ];
-        return templates[rand.nextInt(templates.length)];
+        if (catB == 'Color') {
+          return "${_entity(catA, valA, start: true)} is in ${_entity(catB, valB)}.";
+        }
+        if (catA == 'Color') {
+          return "${_entity(catB, valB, start: true)} is in ${_entity(catA, valA)}.";
+        }
+        return "${_entity(catA, valA, start: true)} is in the same house as ${_entity(catB, valB)}.";
 
       case ClueType.notSameHouse:
-        final templates = [
-          "The $valA is not in the same house as the $valB.",
-          "The $valA and the $valB are in different houses.",
-          "The occupant with $valA does not have $valB.",
-        ];
-        return templates[rand.nextInt(templates.length)];
+        if (catB == 'Color') {
+          return "${_entity(catA, valA, start: true)} is not in ${_entity(catB, valB)}.";
+        }
+        if (catA == 'Color') {
+          return "${_entity(catB, valB, start: true)} is not in ${_entity(catA, valA)}.";
+        }
+        return "${_entity(catA, valA, start: true)} is not in the same house as ${_entity(catB, valB)}.";
 
       case ClueType.fixedHouse:
-        if (valB == '1') return "The $valA is in the first house.";
-        if (valB == housesCount.toString()) return "The $valA is in the last house.";
         final middleHouse = (housesCount % 2 != 0) ? ((housesCount + 1) ~/ 2).toString() : null;
-        if (middleHouse != null && valB == middleHouse) {
-          return "The $valA is in the middle house.";
+        String position;
+        if (valB == '1') {
+          position = "the first house";
+        } else if (valB == housesCount.toString()) {
+          position = "the last house";
+        } else if (middleHouse != null && valB == middleHouse) {
+          position = "the middle house";
+        } else {
+          position = "House $valB";
         }
-        return "The $valA is in house $valB.";
+        if (catA == 'Color') {
+          return "${_entity(catA, valA, start: true)} is $position.";
+        }
+        return "${_entity(catA, valA, start: true)} is in $position.";
 
       case ClueType.notFixedHouse:
-        if (valB == '1') return "The $valA is not in the first house.";
-        if (valB == housesCount.toString()) return "The $valA is not in the last house.";
-        return "The $valA is not in house $valB.";
+        final middleHouse = (housesCount % 2 != 0) ? ((housesCount + 1) ~/ 2).toString() : null;
+        String position;
+        if (valB == '1') {
+          position = "the first house";
+        } else if (valB == housesCount.toString()) {
+          position = "the last house";
+        } else if (middleHouse != null && valB == middleHouse) {
+          position = "the middle house";
+        } else {
+          position = "House $valB";
+        }
+        if (catA == 'Color') {
+          return "${_entity(catA, valA, start: true)} is not $position.";
+        }
+        return "${_entity(catA, valA, start: true)} is not in $position.";
 
       case ClueType.atEnd:
-        final templates = [
-          "The $valA is in one of the end houses.",
-          "The $valA occupies an end house.",
-        ];
-        return templates[rand.nextInt(templates.length)];
+        if (catA == 'Color') {
+          return "${_entity(catA, valA, start: true)} is an end house (House 1 or House $housesCount).";
+        }
+        return "${_entity(catA, valA, start: true)} is in an end house (House 1 or House $housesCount).";
 
       case ClueType.leftOf:
-        final templates = [
-          "The $valA is immediately to the left of the $valB.",
-          "The $valA is directly to the left of the $valB.",
-        ];
-        return templates[rand.nextInt(templates.length)];
+        return "${_entity(catA, valA, start: true)} is directly to the left of ${_entity(catB, valB)}.";
 
       case ClueType.somewhereLeftOf:
-        final templates = [
-          "The $valA is somewhere to the left of the $valB.",
-          "The $valA is in a house to the left of the $valB.",
-        ];
-        return templates[rand.nextInt(templates.length)];
+        return "${_entity(catA, valA, start: true)} is somewhere to the left of ${_entity(catB, valB)}.";
 
       case ClueType.nextTo:
-        final templates = [
-          "The $valA lives next to the $valB.",
-          "The $valA and the $valB are neighbors.",
-        ];
-        return templates[rand.nextInt(templates.length)];
+        return "${_entity(catA, valA, start: true)} is directly next to ${_entity(catB, valB)}.";
 
       case ClueType.between:
-        return "The $valA is between the $valB and the $valC.";
+        return "${_entity(catA, valA, start: true)} is between ${_entity(catB, valB)} and ${_entity(catC!, valC!)}.";
     }
   }
 

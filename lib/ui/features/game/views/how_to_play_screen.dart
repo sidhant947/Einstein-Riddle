@@ -48,12 +48,12 @@ class HowToPlayScreen extends StatelessWidget {
                   visual: _DirectAnchorVisual(houseNumber: 1, label: "Brit"),
                 ),
                 _ExampleItem(
-                  clue: "The Wizard is in one of the end houses.",
+                  clue: "The Wizard is in an end house (House 1 or House 5).",
                   meaning: "The Wizard must be in either House 1 or House 5 (the outermost columns).",
                   visual: _EndHouseVisual(label: "Wizard"),
                 ),
                 _ExampleItem(
-                  clue: "The Swede is not in house 3.",
+                  clue: "The Swede is not in House 3.",
                   meaning: "Eliminates the Swede from occupying House 3.",
                   visual: _NegativeAnchorVisual(houseNumber: 3, label: "Swede"),
                 ),
@@ -65,12 +65,12 @@ class HowToPlayScreen extends StatelessWidget {
               description: "These clues link two attributes together within the same house or eliminate pairings.",
               examples: const [
                 _ExampleItem(
-                  clue: "The Brit and the Red house share the same house.",
+                  clue: "The Brit is in the Red house.",
                   meaning: "The occupant with nationality 'Brit' lives in the 'Red' house. They share the same column.",
                   visual: _RelationVisual(topLabel: "Brit", bottomLabel: "Red House"),
                 ),
                 _ExampleItem(
-                  clue: "The Colonel does not have the Dagger.",
+                  clue: "The Colonel is not in the same house as the Dagger.",
                   meaning: "The Colonel and the Dagger are in different houses. They never share a column.",
                   visual: _NotSameHouseVisual(topLabel: "Colonel", bottomLabel: "Dagger"),
                 ),
@@ -82,7 +82,7 @@ class HowToPlayScreen extends StatelessWidget {
               description: "These clues describe the horizontal positional relationships between houses.",
               examples: const [
                 _ExampleItem(
-                  clue: "The Red house is immediately to the left of the Tea drinker.",
+                  clue: "The Red house is directly to the left of the Tea drinker.",
                   meaning: "Direct adjacency: If Red is House X, Tea must be House X + 1.",
                   visual: _LeftOfVisual(),
                 ),
@@ -92,12 +92,12 @@ class HowToPlayScreen extends StatelessWidget {
                   visual: _SomewhereLeftOfVisual(),
                 ),
                 _ExampleItem(
-                  clue: "The Brit lives next to the Red house.",
+                  clue: "The Brit is directly next to the Red house.",
                   meaning: "Neighbor adjacency: The Red house is immediately adjacent on either the left or the right side.",
                   visual: _NextToVisual(),
                 ),
                 _ExampleItem(
-                  clue: "The Wizard is between the Wolf and the Dragon.",
+                  clue: "The Wizard is between the Wolf familiar and the Dragon familiar.",
                   meaning: "Flanking: The Wizard is positioned in the middle, with the Wolf on one side and the Dragon on the other.",
                   visual: _BetweenVisual(),
                 ),
